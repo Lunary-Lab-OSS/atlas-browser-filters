@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
+    if: github.server_url == 'https://github.com' && github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -31,7 +31,7 @@ jobs:
           OCI_BOOTSTRAP_PACKAGE: ${{ github.ref_name == 'v0.1.0' && '1' || '0' }}
         run: python3 scripts/publish-oci-release.py dist
   subscription:
-    if: github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
+    if: github.server_url == 'https://github.com' && github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 10

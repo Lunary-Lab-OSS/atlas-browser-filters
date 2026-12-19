@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "filtering_mode": "complete",
+  "lists": [
+    {
+      "name": "AdGuard Mobile App Banners",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/20.txt"
+    },
+    {
+      "name": "AdGuard Popups",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/19.txt"
+    },
+    {
+      "name": "AdGuard Other Annoyances",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/21.txt"
+    }
+  ]
+}

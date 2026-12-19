@@ -1,0 +1,4 @@
+! Atlas mobile app prompts
+! Reddit and Instagram tested on Android.
+reddit.com###open-app-header-cta
+instagram.com##:is(button,[role="button"]):has-text(/^Open Instagram$/)

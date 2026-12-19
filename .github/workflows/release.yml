@@ -1,0 +1,71 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: browser-filter-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Release only reviewed main commits
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - run: python3 -m unittest discover -s tests
+      - run: python3 scripts/build.py "$GITHUB_REF_NAME"
+      - name: Publish and verify public OCI artifact
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OCI_BOOTSTRAP_PACKAGE: ${{ github.ref_name == 'v0.1.0' && '1' || '0' }}
+        run: python3 scripts/publish-oci-release.py dist
+  subscription:
+    if: github.repository == 'Lunary-Lab-OSS/atlas-browser-filters'
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Install pinned ORAS
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/oras.tar.gz" https://github.com/oras-project/oras/releases/download/v1.3.6/oras_1.3.6_linux_amd64.tar.gz
+          echo '66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0  '"$RUNNER_TEMP/oras.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/oras-bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/oras-bin" oras
+          echo "$RUNNER_TEMP/oras-bin" >> "$GITHUB_PATH"
+      - name: Publish verified output
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin published >/dev/null; then
+            git fetch origin published
+            git worktree add -b output "$RUNNER_TEMP/published" origin/published
+          else
+            status=$?
+            test "$status" -eq 2
+            git worktree add --detach "$RUNNER_TEMP/published" HEAD
+            git -C "$RUNNER_TEMP/published" switch --orphan output
+          fi
+          python3 scripts/publish-subscription.py "$RUNNER_TEMP/published"
+          cd "$RUNNER_TEMP/published"
+          git add -- mobile-app-nags.txt release.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish verified filter subscription'
+          git push origin HEAD:refs/heads/published

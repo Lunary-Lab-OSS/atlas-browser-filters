@@ -1,0 +1,4 @@
+! Title: Atlas mobile app nags
+! Expires: 1 day
+instagram.com##:is(button,[role="button"]):has-text(/^Open Instagram$/)
+reddit.com###open-app-header-cta
